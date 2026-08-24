@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A PESO TRADE COMBAT - Simulación Profesional</title>
+  <style>
+    :root {
+      --bg-dark: #0a0e17;
+      --card-bg: #161f2e;
+      --text-main: #ffffff;
+      --trade-green: #00ff88;
+      --combat-red: #ff3366;
+      --accent-blue: #00d2ff;
+      --warning-yellow: #ffcc00;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .custom-toast {
+      position: fixed;
+      top: -160px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #161f2e;
+      color: #ffffff;
+      border: 2px solid #2a2e39;
+      border-radius: 8px;
+      padding: 16px 24px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.7);
+      z-index: 10000;
+      transition: top 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      text-align: center;
+      max-width: 90%;
+      width: 320px;
+    }
+
+    .custom-toast::before,
+    .custom-toast::after {
+      content: '';
+      position: absolute;
+      top: -45px;
+      width: 12px;
+      height: 45px;
+      background: repeating-linear-gradient(0deg, #a0a4ab, #a0a4ab 6px, #484c56 6px, #484c56 12px);
+      border-radius: 4px;
+      box-shadow: inset 0 0 2px rgba(0,0,0,0.8);
+    }
+    .custom-toast::before { left: 20px; }
+    .custom-toast::after { right: 20px; }
+
+    .custom-toast.show { top: 25px; }
+    .custom-toast p { margin: 0; font-size: 0.95rem; line-height: 1.4; color: #ffffff !important; font-weight: 600; }
+
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      background: #05080e;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-size: 2rem;
+      font-weight: bold;
+    }
+
+    .title-part { display: inline-block; transition: transform 1.2s cubic-bezier(0.77, 0, 0.175, 1), opacity 1.2s; }
+    .peso-text { color: #ffffff; }
+    .trade-text { color: var(--trade-green); }
+    .combat-text { color: var(--combat-red); }
+
+    .split-up { transform: translateY(-100vh); opacity: 0; }
+    .split-down { transform: translateY(100vh); opacity: 0; }
+
+    .banner {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%) translateY(-150%);
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: bold;
+      z-index: 900;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+      transition: transform 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    }
+    .banner-top { top: 20px; background: var(--trade-green); color: #000; border-top: 4px solid #fff; }
+    .banner-bottom { bottom: 20px; transform: translateX(-50%) translateY(150%); background: var(--accent-blue); color: #000; border-bottom: 4px solid #fff; }
+    .banner.show-top, .banner.show-bottom { transform: translateX(-50%) translateY(0); }
+
+    #auth-container {
+      display: none;
+      min-height: 100vh;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      opacity: 0;
+      transition: all 0.8s ease-out;
+    }
+    #auth-container.visible { opacity: 1; }
+
+    .auth-card {
+      background: var(--card-bg);
+      padding: 30px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+    }
+
+    .auth-tabs { display: flex; margin-bottom: 20px; border-bottom: 2px solid rgba(255,255,255,0.1); }
+    .tab-btn { flex: 1; padding: 10px; background: none; border: none; color: #888; font-weight: bold; cursor: pointer; }
+    .tab-btn.active { color: var(--trade-green); border-bottom: 2px solid var(--trade-green); }
+
+    .input-group { margin-bottom: 15px; }
+    .input-group label { display: block; font-size: 0.85rem; margin-bottom: 5px; color: #aaa; }
+    .input-group input { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #333; background: #0d1117; color: #fff; }
+
+    .submit-btn { width: 100%; padding: 12px; background: var(--trade-green); border: none; border-radius: 6px; color: #000; font-weight: bold; cursor: pointer; }
+
+    #dashboard { display: none; min-height: 100vh; flex-direction: column; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; background: var(--card-bg); border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .brand-menu { cursor: pointer; font-weight: bold; font-size: 1.1rem; }
+    .credits-badge { background: #0d1117; padding: 6px 12px; border-radius: 20px; display: flex; align-items: center; gap: 8px; border: 1px solid rgba(255,255,255,0.1); font-weight: bold; }
+    .usdt-logo { width: 18px; height: 18px; background: #26a17b; border-radius: 50%; display: inline-flex; justify-content: center; align-items: center; font-size: 10px; color: #fff; }
+
+    .side-menu { position: fixed; top: 0; left: -280px; width: 280px; height: 100%; background: var(--card-bg); z-index: 850; transition: left 0.3s ease; padding: 20px; box-shadow: 4px 0 15px rgba(0,0,0,0.5); }
+    .side-menu.open { left: 0; }
+    .side-menu ul { list-style: none; margin-top: 40px; }
+    .side-menu li { padding: 15px 0; border-bottom: 1px solid rgba(255,255,255,0.05); cursor: pointer; }
+
+    main { flex: 1; padding: 20px; display: flex; flex-direction: column; align-items: center; max-width: 900px; margin: 0 auto; width: 100%; }
+
+    .chart-container { width: 100%; background: var(--card-bg); border-radius: 12px; padding: 15px; margin-bottom: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.4); position: relative; }
+    canvas { width: 100%; height: 320px; display: block; }
+
+    .controls-panel { width: 100%; background: var(--card-bg); padding: 20px; border-radius: 12px; display: flex; flex-direction: column; gap: 15px; align-items: center; }
+    .amount-input-group { display: flex; align-items: center; gap: 10px; }
+    .amount-btn { background: #0d1117; border: 1px solid #333; color: #fff; width: 35px; height: 35px; border-radius: 6px; font-size: 1.2rem; cursor: pointer; }
+    .amount-input { width: 60px; text-align: center; padding: 8px; background: #0d1117; border: 1px solid #333; color: #fff; border-radius: 6px; }
+
+    .action-buttons { display: flex; gap: 15px; width: 100%; }
+    .btn-action { flex: 1; padding: 15px; border: none; border-radius: 8px; font-weight: bold; font-size: 1rem; cursor: pointer; }
+    .btn-up { background: var(--trade-green); color: #000; }
+    .btn-down { background: var(--combat-red); color: #fff; }
+
+    .timer-display { font-size: 1rem; font-weight: bold; color: var(--warning-yellow); }
+
+    .admin-stats-bar {
+      display: flex;
+      justify-content: space-around;
+      width: 100%;
+      background: #0d1117;
+      padding: 10px;
+      border-radius: 8px;
+      margin-top: 10px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .stat-box { text-align: center; }
+    .stat-val { font-size: 1.2rem; font-weight: bold; }
+
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 950; display: none; justify-content: center; align-items: center; padding: 20px; }
+    .modal-content { background: var(--card-bg); padding: 25px; border-radius: 12px; width: 100%; max-width: 480px; border: 1px solid rgba(255,255,255,0.1); max-height: 85vh; overflow-y: auto; }
+    .wallet-box { background: #0d1117; padding: 10px; border-radius: 6px; font-family: monospace; font-size: 0.85rem; word-break: break-all; border: 1px solid #333; margin: 10px 0; color: var(--trade-green); }
+
+    .user-card { background: #0d1117; border: 1px solid #333; border-radius: 6px; padding: 12px; margin-bottom: 10px; cursor: pointer; transition: background 0.2s; }
+    .user-card:hover { background: #121824; }
+    .user-details { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #333; font-size: 0.85rem; color: #ccc; }
+    .user-card.active .user-details { display: block; }
+    .credit-controls { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+
+    .switch-container { display: flex; align-items: center; justify-content: space-between; background: #0d1117; padding: 12px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #333; }
+    .switch { position: relative; display: inline-block; width: 50px; height: 26px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #333; transition: .4s; border-radius: 34px; }
+    .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+    input:checked + .slider { background-color: var(--combat-red); }
+    input:checked + .slider:before { transform: translateX(24px); }
+  </style>
+</head>
+<body>
+
+  <div id="customToast" class="custom-toast">
+    <p id="toastMessage"></p>
+  </div>
+
+  <div id="splash-screen">
+    <div>
+      <span id="part-a" class="title-part peso-text">A PESO </span>
+      <span id="part-b" class="title-part"><span class="trade-text">TRADE </span><span class="combat-text">COMBAT</span></span>
+    </div>
+  </div>
+
+  <div id="banner-register" class="banner banner-top">⛓️ Registro Completado con Éxito</div>
+  <div id="banner-login" class="banner banner-bottom">🚧 Sesión Iniciada Correctamente</div>
+
+  <div id="auth-container">
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="tab-btn active" onclick="switchTab('login')">Iniciar Sesión</button>
+        <button class="tab-btn" onclick="switchTab('register')">Registrarse</button>
+      </div>
+
+      <form id="login-form" onsubmit="handleAuth(event, 'login')">
+        <div class="input-group">
+          <label>Usuario</label>
+          <input type="text" id="login-user" required>
+        </div>
+        <div class="input-group">
+          <label>Correo Electrónico</label>
+          <input type="email" id="login-email" required>
+        </div>
+        <div class="input-group">
+          <label>Contraseña</label>
+          <input type="password" id="login-pass" required>
+        </div>
+        <button type="submit" class="submit-btn">Entrar</button>
+      </form>
+
+      <form id="register-form" style="display: none;" onsubmit="handleAuth(event, 'register')">
+        <div class="input-group">
+          <label>Nombre Real</label>
+          <input type="text" id="reg-name" required>
+        </div>
+        <div class="input-group">
+          <label>Usuario (mínimo 5 caracteres)</label>
+          <input type="text" id="reg-user" required>
+        </div>
+        <div class="input-group">
+          <label>Teléfono</label>
+          <input type="tel" id="reg-phone" value="+53" required>
+        </div>
+        <div class="input-group">
+          <label>Correo Electrónico (@gmail.com)</label>
+          <input type="email" id="reg-email" required>
+        </div>
+        <div class="input-group">
+          <label>Contraseña (3 a 5 caracteres)</label>
+          <input type="password" id="reg-pass" required>
+        </div>
+        <button type="submit" class="submit-btn">Crear Cuenta</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="dashboard">
+    <header>
+      <div class="brand-menu" onclick="toggleMenu()">
+        ☰ A PESO TRADE COMBAT
+      </div>
+      <div class="credits-badge" id="header-credits-container">
+        <span class="usdt-logo">₮</span>
+        <span id="credit-balance">0.00</span> USDT
+      </div>
+    </header>
+
+    <div id="side-menu" class="side-menu">
+      <h3 style="margin-bottom: 20px;" id="menu-title">Opciones</h3>
+      <ul id="menu-options-list"></ul>
+    </div>
+
+    <main>
+      <div class="chart-container">
+        <canvas id="statsCanvas"></canvas>
+        
+        <div id="admin-live-bets" class="admin-stats-bar" style="display:none;">
+          <div class="stat-box">
+            <div style="color:var(--trade-green); font-size:0.8rem;">APUESTAS SUBIR</div>
+            <div class="stat-val" id="stat-up-val">0 (0 USDT)</div>
+          </div>
+          <div class="stat-box">
+            <div style="color:var(--combat-red); font-size:0.8rem;">APUESTAS BAJAR</div>
+            <div class="stat-val" id="stat-down-val">0 (0 USDT)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-panel" id="user-controls-panel">
+        <div class="timer-display" id="phase-status">15 Segundos Decisivos: 15s</div>
+        
+        <div class="amount-input-group">
+          <button class="amount-btn" onclick="changeAmount(-1)">-</button>
+          <input type="text" id="bet-amount" class="amount-input" value="1" readonly>
+          <button class="amount-btn" onclick="changeAmount(1)">+</button>
+        </div>
+
+        <div class="action-buttons">
+          <button class="btn-action btn-up" id="btn-up" onclick="selectDirection('UP')">▲ SUBIR</button>
+          <button class="btn-action btn-down" id="btn-down" onclick="selectDirection('DOWN')">▼ BAJAR</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="deposit-modal" class="modal-overlay">
+    <div class="modal-content">
+      <h3>Depositar USDT (BEP-20)</h3>
+      <p style="font-size: 0.85rem; color: #aaa; margin-top: 10px;">Envía USDT a la siguiente dirección BEP20:</p>
+      <div class="wallet-box">0x6B3Fb0aAe42eFf5707a0359F5f2d4D2202cbb5fF</div>
+      
+      <form onsubmit="submitDeposit(event)">
+        <div class="input-group">
+          <label>Cantidad Enviada (USDT)</label>
+          <input type="number" id="deposit-amount" min="1" step="any" required>
+        </div>
+        <button type="submit" class="submit-btn">Enviar Solicitud de Depósito</button>
+        <button type="button" class="submit-btn" style="background:#555; margin-top:8px;" onclick="closeModal('deposit-modal')">Cancelar</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="withdraw-modal" class="modal-overlay">
+    <div class="modal-content">
+      <h3>Retirar Fondos</h3>
+      <form onsubmit="submitWithdrawal(event)">
+        <div class="input-group" style="margin-top:15px;">
+          <label>Dirección de Wallet USDT</label>
+          <input type="text" id="withdraw-wallet" placeholder="0x..." required>
+        </div>
+        <div class="input-group">
+          <label>Cantidad a Retirar</label>
+          <input type="number" id="withdraw-amount" min="1" step="any" required>
+        </div>
+        <button type="submit" class="submit-btn">Enviar Solicitud de Retiro</button>
+        <button type="button" class="submit-btn" style="background:#555; margin-top:8px;" onclick="closeModal('withdraw-modal')">Cancelar</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="pending-modal" class="modal-overlay">
+    <div class="modal-content">
+      <h3>Retiros en Proceso</h3>
+      <div id="pending-list" style="margin: 15px 0; max-height: 200px; overflow-y: auto;"></div>
+      <button type="button" class="submit-btn" onclick="closeModal('pending-modal')">Cerrar</button>
+    </div>
+  </div>
+
+  <div id="admin-deposits-modal" class="modal-overlay">
+    <div class="modal-content">
+      <h3>Confirmar Depósitos</h3>
+      <div id="admin-deposits-list" style="margin-top: 15px;"></div>
+      <button class="submit-btn" style="margin-top:15px; background:#555;" onclick="closeModal('admin-deposits-modal')">Cerrar</button>
+    </div>
+  </div>
+
+  <div id="admin-withdrawals-modal" class="modal-overlay">
+    <div class="modal-content">
+      <h3>Confirmar Retiros</h3>
+      <div id="admin-withdrawals-list" style="margin-top: 15px;"></div>
+      <button class="submit-btn" style="margin-top:15px; background:#555;" onclick="closeModal('admin-withdrawals-modal')">Cerrar</button>
+    </div>
+  </div>
+
+  <div id="admin-users-modal" class="modal-overlay">
+    <div class="modal-content">
+      <h3>Gestión de Usuarios</h3>
+      <div id="admin-users-list" style="margin-top: 15px;"></div>
+      <button class="submit-btn" style="margin-top:15px; background:#555;" onclick="closeModal('admin-users-modal')">Cerrar</button>
+    </div>
+  </div>
+
+  <div id="admin-earnings-modal" class="modal-overlay">
+    <div class="modal-content" style="text-align: center;">
+      <h3>Ganancias Totales (Comisión 10%)</h3>
+      <p style="font-size:0.85rem; color:#aaa; margin-top:10px;">Comisión acumulada de enfrentamientos (0.10 USDT por cada USDT apostado en combate):</p>
+      <div style="font-size: 2.5rem; font-weight: bold; color: var(--trade-green); margin: 20px 0;">
+        <span id="total-earnings-val">0.00</span> USDT
+      </div>
+      <button class="submit-btn" style="background: var(--combat-red); color:#fff; margin-bottom:10px;" onclick="resetEarnings()">Restablecer a 0</button>
+      <button class="submit-btn" style="background:#555;" onclick="closeModal('admin-earnings-modal')">Cerrar</button>
+    </div>
+  </div>
+
+  <div id="admin-maintenance-modal" class="modal-overlay">
+    <div class="modal-content">
+      <h3>Mantenimiento del Sistema</h3>
+      <p style="font-size:0.85rem; color:#aaa; margin:10px 0 20px 0;">Activa esta palanca para expulsar a todos los usuarios de la plataforma e impedir el acceso o registro de nuevos clientes.</p>
+      <div class="switch-container">
+        <span style="font-weight:bold; font-size:0.9rem;" id="maint-status-text">Estado: INACTIVO</span>
+        <label class="switch">
+          <input type="checkbox" id="maint-toggle" onchange="toggleMaintenanceMode(this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <button class="submit-btn" style="background:#555;" onclick="closeModal('admin-maintenance-modal')">Cerrar</button>
+    </div>
+  </div>
+
+  <div id="admin-bonus-modal" class="modal-overlay">
+    <div class="modal-content">
+      <h3>Configurar Bono de Bienvenida</h3>
+      <p style="font-size:0.85rem; color:#aaa; margin-top:10px;">Establece el monto en USDT que recibirán los nuevos registros automáticamente. (Predeterminado: 0 USDT)</p>
+      <form onsubmit="saveWelcomeBonus(event)" style="margin-top:15px;">
+        <div class="input-group">
+          <label>Monto de Bono Inicial (USDT)</label>
+          <input type="number" id="welcome-bonus-input" min="0" step="any" required>
+        </div>
+        <button type="submit" class="submit-btn">Guardar Configuración</button>
+        <button type="button" class="submit-btn" style="background:#555; margin-top:8px;" onclick="closeModal('admin-bonus-modal')">Cancelar</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let toastTimeout;
+    function showNotification(msg) {
+      const toast = document.getElementById('customToast');
+      const toastMsg = document.getElementById('toastMessage');
+      toastMsg.innerText = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => { toast.classList.remove('show'); }, 3500);
+    }
+
+    let isAdmin = false;
+    let currentUser = null;
+    let totalEarnings = parseFloat(localStorage.getItem('aptc_earnings') || '0');
+    let isMaintenanceMode = localStorage.getItem('aptc_maintenance') === 'true';
+    let welcomeBonusAmount = parseFloat(localStorage.getItem('aptc_welcome_bonus') || '0');
+
+    let users = JSON.parse(localStorage.getItem('aptc_users')) || [
+      { name: 'Juan Perez', user: 'juanperez', phone: '+5351234567', email: 'juan@gmail.com', pass: '1234', credits: 0 }
+    ];
+
+    let pendingDeposits = JSON.parse(localStorage.getItem('aptc_deposits')) || [];
+    let pendingWithdrawals = JSON.parse(localStorage.getItem('aptc_withdrawals')) || [];
+
+    let currentCycleBets = [];
+
+    function saveData() {
+      localStorage.setItem('aptc_users', JSON.stringify(users));
+      localStorage.setItem('aptc_deposits', JSON.stringify(pendingDeposits));
+      localStorage.setItem('aptc_withdrawals', JSON.stringify(pendingWithdrawals));
+      localStorage.setItem('aptc_earnings', totalEarnings.toString());
+      localStorage.setItem('aptc_maintenance', isMaintenanceMode.toString());
+      localStorage.setItem('aptc_welcome_bonus', welcomeBonusAmount.toString());
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => {
+        document.getElementById('part-a').classList.add('split-down');
+        document.getElementById('part-b').classList.add('split-up');
+        setTimeout(() => {
+          document.getElementById('splash-screen').style.display = 'none';
+          const auth = document.getElementById('auth-container');
+          auth.style.display = 'flex';
+          setTimeout(() => auth.classList.add('visible'), 50);
+        }, 1200);
+      }, 3000);
+    });
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+      if(tab === 'login') {
+        document.querySelectorAll('.tab-btn')[0].classList.add('active');
+        document.getElementById('login-form').style.display = 'block';
+        document.getElementById('register-form').style.display = 'none';
+      } else {
+        document.querySelectorAll('.tab-btn')[1].classList.add('active');
+        document.getElementById('login-form').style.display = 'none';
+        document.getElementById('register-form').style.display = 'block';
+      }
+    }
+
+    function handleAuth(event, type) {
+      event.preventDefault();
+
+      const email = document.getElementById(type === 'login' ? 'login-email' : 'reg-email').value.trim();
+      const pass = document.getElementById(type === 'login' ? 'login-pass' : 'reg-pass').value.trim();
+
+      if (email === 'LBV@gmail.com' && pass === 'PAYPAL') {
+        isAdmin = true;
+        setupAdminUI();
+        document.getElementById('auth-container').style.display = 'none';
+        document.getElementById('dashboard').style.display = 'flex';
+        initChart();
+        startCycleTimer();
+        return;
+      }
+
+      if (isMaintenanceMode) {
+        showNotification("Plataforma en Mantenimiento Programado. Estaremos abiertos más tarde.");
+        return;
+      }
+
+      if(type === 'login') {
+        const userInput = document.getElementById('login-user').value.trim();
+
+        let found = users.find(u => u.email === email && u.pass === pass && u.user === userInput);
+        
+        if (!found) {
+          showNotification("Sus credenciales son incorrectas, biche");
+          return;
+        }
+
+        currentUser = found;
+        isAdmin = false;
+        setupUserUI();
+      } else {
+        const regUser = document.getElementById('reg-user').value.trim();
+
+        if (regUser.length < 5) {
+          showNotification("El nombre de usuario debe contener mínimo 5 caracteres.");
+          return;
+        }
+
+        if (!email.toLowerCase().endsWith('@gmail.com')) {
+          showNotification("El correo electrónico debe terminar en @gmail.com");
+          return;
+        }
+
+        if (pass.length < 3 || pass.length > 5) {
+          showNotification("La contraseña debe tener entre 3 y 5 caracteres.");
+          return;
+        }
+
+        if (users.some(u => u.user === regUser || u.email === email)) {
+          showNotification("El usuario o correo electrónico ya se encuentra registrado.");
+          return;
+        }
+
+        const newU = {
+          name: document.getElementById('reg-name').value,
+          user: regUser,
+          phone: document.getElementById('reg-phone').value,
+          email: email,
+          pass: pass,
+          credits: welcomeBonusAmount
+        };
+        users.push(newU);
+        currentUser = newU;
+        isAdmin = false;
+        saveData();
+        setupUserUI();
+      }
+
+      document.getElementById('auth-container').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'flex';
+      
+      initChart();
+      startCycleTimer();
+
+      const banner = document.getElementById(type === 'register' ? 'banner-register' : 'banner-login');
+      banner.classList.add(type === 'register' ? 'show-top' : 'show-bottom');
+      setTimeout(() => banner.classList.remove('show-top', 'show-bottom'), 3500);
+    }
+
+    function setupUserUI() {
+      document.getElementById('header-credits-container').style.display = 'flex';
+      document.getElementById('user-controls-panel').style.display = 'flex';
+      document.getElementById('admin-live-bets').style.display = 'none';
+      document.getElementById('menu-title').innerText = "Opciones de Usuario";
+      
+      const menuList = document.getElementById('menu-options-list');
+      menuList.innerHTML = `
+        <li onclick="openModal('deposit-modal')">1. Depositar USDT</li>
+        <li onclick="openModal('withdraw-modal')">2. Retirar Fondos</li>
+        <li onclick="openModal('pending-modal')">3. Retiros en Proceso</li>
+        <li onclick="logout()">4. Cerrar Sesión</li>
+      `;
+      updateBalanceDisplay();
+    }
+
+    function setupAdminUI() {
+      document.getElementById('header-credits-container').style.display = 'none';
+      document.getElementById('user-controls-panel').style.display = 'none';
+      document.getElementById('admin-live-bets').style.display = 'flex';
+      document.getElementById('menu-title').innerText = "Panel de Control Admin";
+
+      const menuList = document.getElementById('menu-options-list');
+      menuList.innerHTML = `
+        <li onclick="openAdminDeposits()">1. Confirmar Depósitos</li>
+        <li onclick="openAdminWithdrawals()">2. Confirmar Retiros</li>
+        <li onclick="openAdminUsers()">3. Gestión de Usuarios</li>
+        <li onclick="openAdminEarnings()">4. Ganancias Totales</li>
+        <li onclick="openAdminBonus()">5. Bono de Bienvenida</li>
+        <li onclick="openAdminMaintenance()">6. Modo Mantenimiento</li>
+        <li onclick="logout()">7. Cerrar Sesión</li>
+      `;
+    }
+
+    function updateBalanceDisplay() {
+      if(currentUser) {
+        const freshData = users.find(u => u.email === currentUser.email);
+        if (freshData) currentUser.credits = freshData.credits;
+        document.getElementById('credit-balance').innerText = currentUser.credits.toFixed(2);
+      }
+    }
+
+    function toggleMenu() { document.getElementById('side-menu').classList.toggle('open'); }
+    function openModal(id) { 
+      document.getElementById(id).style.display = 'flex'; 
+      if(document.getElementById('side-menu').classList.contains('open')) toggleMenu();
+      if(id === 'pending-modal') renderPendingWithdrawals();
+    }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    function logout() { location.reload(); }
+
+    function openAdminMaintenance() {
+      openModal('admin-maintenance-modal');
+      const toggle = document.getElementById('maint-toggle');
+      const text = document.getElementById('maint-status-text');
+      toggle.checked = isMaintenanceMode;
+      text.innerText = isMaintenanceMode ? "Estado: ACTIVADO (Mantenimiento)" : "Estado: INACTIVO (En línea)";
+      text.style.color = isMaintenanceMode ? "var(--combat-red)" : "var(--trade-green)";
+    }
+
+    function toggleMaintenanceMode(active) {
+      isMaintenanceMode = active;
+      saveData();
+      const text = document.getElementById('maint-status-text');
+      text.innerText = isMaintenanceMode ? "Estado: ACTIVADO (Mantenimiento)" : "Estado: INACTIVO (En línea)";
+      text.style.color = isMaintenanceMode ? "var(--combat-red)" : "var(--trade-green)";
+
+      if (isMaintenanceMode) {
+        showNotification("Modo mantenimiento activado. Usuarios expulsados.");
+      } else {
+        showNotification("Plataforma reabierta correctamente.");
+      }
+    }
+
+    function openAdminBonus() {
+      openModal('admin-bonus-modal');
+      document.getElementById('welcome-bonus-input').value = welcomeBonusAmount;
+    }
+
+    function saveWelcomeBonus(e) {
+      e.preventDefault();
+      const val = parseFloat(document.getElementById('welcome-bonus-input').value);
+      if(isNaN(val) || val < 0) return;
+      welcomeBonusAmount = val;
+      saveData();
+      showNotification(`Bono de bienvenida fijado en ${welcomeBonusAmount.toFixed(2)} USDT`);
+      closeModal('admin-bonus-modal');
+    }
+
+    function submitDeposit(e) {
+      e.preventDefault();
+      const amount = parseFloat(document.getElementById('deposit-amount').value);
+      pendingDeposits.push({ id: Date.now(), userEmail: currentUser.email, amount: amount, status: 'Pendiente' });
+      saveData();
+      showNotification("Solicitud de depósito enviada al administrador.");
+      closeModal('deposit-modal');
+    }
+
+    function submitWithdrawal(e) {
+      e.preventDefault();
+      const wallet = document.getElementById('withdraw-wallet').value;
+      const amount = parseFloat(document.getElementById('withdraw-amount').value);
+
+      if(!currentUser || currentUser.credits < amount) {
+        showNotification("Saldo insuficiente para solicitar este retiro.");
+        return;
+      }
+
+      currentUser.credits -= amount;
+      const targetUser = users.find(u => u.email === currentUser.email);
+      if (targetUser) targetUser.credits = currentUser.credits;
+
+      const withdrawal = {
+        id: Date.now(),
+        userEmail: currentUser.email,
+        wallet: wallet,
+        amount: amount,
+        confirmed: false
+      };
+
+      pendingWithdrawals.push(withdrawal);
+      saveData();
+      updateBalanceDisplay();
+      showNotification("Solicitud enviada. Fondos retenidos hasta confirmación.");
+      closeModal('withdraw-modal');
+    }
+
+    function renderPendingWithdrawals() {
+      const container = document.getElementById('pending-list');
+      const userList = pendingWithdrawals.filter(w => w.userEmail === currentUser.email);
+      
+      if(userList.length === 0) {
+        container.innerHTML = '<p style="font-size: 0.85rem; color: #aaa;">No hay retiros pendientes.</p>';
+        return;
+      }
+
+      container.innerHTML = userList.map(w => `
+        <div style="background:#0d1117; padding:10px; margin-bottom:8px; border-radius:6px; font-size:0.85rem;">
+          <div>Monto: <b>${w.amount} USDT</b></div>
+          <div>Estado: ${w.confirmed ? '<b style="color:var(--trade-green)">CONFIRMADO</b>' : `<b style="color:var(--warning-yellow)">En proceso de verificación</b>`}</div>
+        </div>
+      `).join('');
+    }
+
+    function openAdminDeposits() {
+      openModal('admin-deposits-modal');
+      const container = document.getElementById('admin-deposits-list');
+      if(pendingDeposits.length === 0) {
+        container.innerHTML = '<p style="font-size: 0.85rem; color: #aaa;">Sin depósitos pendientes.</p>';
+        return;
+      }
+      container.innerHTML = pendingDeposits.map(d => `
+        <div style="background:#0d1117; padding:10px; margin-bottom:8px; border-radius:6px; font-size:0.85rem; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div><b>${d.userEmail}</b></div>
+            <div style="color:var(--trade-green);">${d.amount} USDT</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button onclick="approveDeposit(${d.id})" style="background:var(--trade-green); border:none; padding:6px 12px; border-radius:4px; font-weight:bold; cursor:pointer;">Aprobar</button>
+            <button onclick="rejectDeposit(${d.id})" style="background:var(--combat-red); color:#fff; border:none; padding:6px 12px; border-radius:4px; font-weight:bold; cursor:pointer;">Rechazar</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function approveDeposit(id) {
+      const idx = pendingDeposits.findIndex(d => d.id === id);
+      if(idx !== -1) {
+        const dep = pendingDeposits[idx];
+        const targetUser = users.find(usr => usr.email === dep.userEmail);
+        
+        if(targetUser) {
+          targetUser.credits += dep.amount;
+        }
+
+        pendingDeposits.splice(idx, 1);
+        saveData();
+        updateBalanceDisplay();
+        openAdminDeposits();
+        showNotification("Depósito acreditado con éxito a la cuenta del usuario.");
+      }
+    }
+
+    function rejectDeposit(id) {
+      const idx = pendingDeposits.findIndex(d => d.id === id);
+      if(idx !== -1) {
+        pendingDeposits.splice(idx, 1);
+        saveData();
+        openAdminDeposits();
+        showNotification("Solicitud de depósito rechazada y eliminada.");
+      }
+    }
+
+    function openAdminWithdrawals() {
+      openModal('admin-withdrawals-modal');
+      const container = document.getElementById('admin-withdrawals-list');
+      if(pendingWithdrawals.length === 0) {
+        container.innerHTML = '<p style="font-size: 0.85rem; color: #aaa;">Sin retiros pendientes.</p>';
+        return;
+      }
+      container.innerHTML = pendingWithdrawals.map(w => `
+        <div style="background:#0d1117; padding:10px; margin-bottom:8px; border-radius:6px; font-size:0.85rem; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div><b>${w.userEmail}</b></div>
+            <div style="font-family:monospace; color:#aaa;">${w.wallet}</div>
+            <div style="color:var(--combat-red); font-weight:bold;">${w.amount} USDT</div>
+          </div>
+          ${!w.confirmed ? `<button onclick="confirmWithdrawal(${w.id})" style="background:var(--trade-green); border:none; padding:6px 12px; border-radius:4px; font-weight:bold; cursor:pointer;">Confirmar Retiro</button>` : '<b>Confirmado</b>'}
+        </div>
+      `).join('');
+    }
+
+    function confirmWithdrawal(id) {
+      const w = pendingWithdrawals.find(item => item.id === id);
+      if(w && !w.confirmed) {
+        w.confirmed = true;
+        saveData();
+        openAdminWithdrawals();
+        showNotification("Retiro confirmado. Proceso completado.");
+      }
+    }
+
+    function openAdminUsers() {
+      openModal('admin-users-modal');
+      const container = document.getElementById('admin-users-list');
+      if(users.length === 0) {
+        container.innerHTML = '<p style="font-size: 0.85rem; color: #aaa;">No hay usuarios registrados.</p>';
+        return;
+      }
+      container.innerHTML = users.map((u, i) => `
+        <div class="user-card" onclick="toggleUserCard(this)">
+          <div style="display:flex; justify-content:space-between; font-weight:bold;">
+            <span>${u.name} (@${u.user})</span>
+            <span style="color:var(--trade-green);">${u.credits.toFixed(2)} USDT</span>
+          </div>
+          <div class="user-details">
+            <div><b>Teléfono:</b> ${u.phone}</div>
+            <div><b>Correo:</b> ${u.email}</div>
+            <div><b>Contraseña:</b> ${u.pass}</div>
+            <div class="credit-controls" onclick="event.stopPropagation()">
+              <input type="number" id="mod-credit-${i}" placeholder="Monto" style="width:70px; padding:4px; background:#000; border:1px solid #444; color:#fff; border-radius:4px;">
+              <button onclick="modifyCredits(${i}, 'ADD')" style="background:var(--trade-green); border:none; padding:4px 8px; border-radius:4px; font-weight:bold; cursor:pointer;">+ Añadir</button>
+              <button onclick="modifyCredits(${i}, 'SUB')" style="background:var(--combat-red); color:#fff; border:none; padding:4px 8px; border-radius:4px; font-weight:bold; cursor:pointer;">- Restar</button>
+              <button onclick="deleteAccount(${i})" style="background:#ff1744; color:#fff; border:none; padding:4px 8px; border-radius:4px; font-weight:bold; cursor:pointer; margin-left:auto;">🗑️ Eliminar</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleUserCard(cardElem) {
+      cardElem.classList.toggle('active');
+    }
+
+    function modifyCredits(userIndex, action) {
+      const valInput = document.getElementById(`mod-credit-${userIndex}`);
+      const val = parseFloat(valInput.value);
+      if(isNaN(val) || val <= 0) return;
+
+      if(action === 'ADD') {
+        users[userIndex].credits += val;
+      } else {
+        users[userIndex].credits = Math.max(0, users[userIndex].credits - val);
+      }
+      saveData();
+      updateBalanceDisplay();
+      openAdminUsers();
+    }
+
+    function deleteAccount(userIndex) {
+      const deletedUser = users[userIndex];
+      if (confirm(`¿Estás seguro de que deseas eliminar la cuenta de ${deletedUser.user}?`)) {
+        users.splice(userIndex, 1);
+        saveData();
+        openAdminUsers();
+        showNotification(`Cuenta de ${deletedUser.user} eliminada con éxito.`);
+      }
+    }
+
+    function openAdminEarnings() {
+      openModal('admin-earnings-modal');
+      document.getElementById('total-earnings-val').innerText = totalEarnings.toFixed(2);
+    }
+
+    function resetEarnings() {
+      totalEarnings = 0;
+      saveData();
+      document.getElementById('total-earnings-val').innerText = '0.00';
+    }
+
+    function changeAmount(val) {
+      let input = document.getElementById('bet-amount');
+      let current = parseInt(input.value);
+      if(current + val >= 1) input.value = current + val;
+    }
+
+    let canvas, ctx;
+    let dataPoints = [];
+    const maxPoints = 25; 
+    let tensionValue = null;
+    let isTensionActive = false;
+    let cyclePhase = 'DECISION';
+    let cycleTimer = 15;
+
+    let targetValue = 100;
+    let displayPoints = [];
+    let trendVelocity = 0;
+
+    function initChart() {
+      canvas = document.getElementById('statsCanvas');
+      ctx = canvas.getContext('2d');
+      
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = 320 * dpr;
+      ctx.scale(dpr, dpr);
+
+      let val = 100;
+      for(let i = 0; i < maxPoints; i++) {
+        val += (Math.random() - 0.5) * 0.1;
+        dataPoints.push(val);
+        displayPoints.push(val);
+      }
+      targetValue = val;
+
+      scheduleNextMarketTick();
+      requestAnimationFrame(renderLoop);
+    }
+
+    function scheduleNextMarketTick() {
+      const randomInterval = Math.floor(Math.random() * 61) + 60; 
+      setTimeout(() => {
+        updateMarketData();
+        scheduleNextMarketTick();
+      }, randomInterval);
+    }
+
+    function updateMarketData() {
+      trendVelocity += (Math.random() - 0.5) * 0.04;
+      trendVelocity *= 0.85;
+      targetValue += trendVelocity;
+
+      dataPoints.push(targetValue);
+      dataPoints.shift();
+    }
+
+    function renderLoop() {
+      for (let i = 0; i < dataPoints.length; i++) {
+        displayPoints[i] += (dataPoints[i] - displayPoints[i]) * 0.05;
+      }
+
+      renderChart();
+      requestAnimationFrame(renderLoop);
+    }
+
+    function renderChart() {
+      const width = canvas.offsetWidth;
+      const height = 320;
+
+      ctx.clearRect(0, 0, width, height);
+
+      let currentMin = Math.min(...displayPoints);
+      let currentMax = Math.max(...displayPoints);
+
+      if (isTensionActive && tensionValue !== null) {
+        currentMin = Math.min(currentMin, tensionValue);
+        currentMax = Math.max(currentMax, tensionValue);
+      }
+
+      let margin = (currentMax - currentMin) * 0.25;
+      if (margin < 0.2) margin = 0.2;
+
+      let min = currentMin - margin;
+      let max = currentMax + margin;
+      let range = max - min;
+
+      let step = width / (maxPoints - 1);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.05)";
+      ctx.lineWidth = 1;
+      for(let i = 0; i < height; i += 40) {
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(width, i); ctx.stroke();
+      }
+
+      let pointsY = displayPoints.map(val => height - ((val - min) / range) * height);
+
+      ctx.beginPath();
+      ctx.strokeStyle = "#00ff88";
+      ctx.lineWidth = 3;
+
+      ctx.moveTo(0, pointsY[0]);
+      
+      for (let i = 0; i < pointsY.length - 1; i++) {
+        let p0 = pointsY[i === 0 ? i : i - 1];
+        let p1 = pointsY[i];
+        let p2 = pointsY[i + 1];
+        let p3 = pointsY[i + 2 < pointsY.length ? i + 2 : i + 1];
+
+        let x1 = i * step;
+        let x2 = (i + 1) * step;
+
+        let cp1x = x1 + step / 3;
+        let cp1y = p1 + (p2 - p0) / 6;
+        let cp2x = x2 - step / 3;
+        let cp2y = p2 - (p3 - p1) / 6;
+
+        ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x2, p2);
+      }
+      ctx.stroke();
+
+      let lastY = pointsY[pointsY.length - 1];
+      ctx.fillStyle = "#00d2ff";
+      ctx.beginPath();
+      ctx.arc(width - 4, lastY, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      if(isTensionActive && tensionValue !== null) {
+        let tensionY = height - ((tensionValue - min) / range) * height;
+        ctx.strokeStyle = "#ffcc00";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(0, tensionY);
+        ctx.lineTo(width, tensionY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    function selectDirection(dir) {
+      if(cyclePhase !== 'DECISION') return;
+      
+      const amount = parseInt(document.getElementById('bet-amount').value);
+      if(!currentUser || currentUser.credits < amount) {
+        showNotification("Saldo insuficiente para realizar esta apuesta.");
+        return;
+      }
+
+      currentUser.credits -= amount;
+      const targetUser = users.find(u => u.email === currentUser.email);
+      if (targetUser) targetUser.credits = currentUser.credits;
+
+      updateBalanceDisplay();
+
+      currentCycleBets.push({
+        userEmail: currentUser.email,
+        direction: dir,
+        amount: amount
+      });
+
+      updateAdminStatsDisplay();
+      saveData();
+      showNotification(`Apuesta de ${amount} USDT realizada a ${dir === 'UP' ? 'SUBIR ▲' : 'BAJAR ▼'}`);
+    }
+
+    function updateAdminStatsDisplay() {
+      let upCount = 0, upAmount = 0, downCount = 0, downAmount = 0;
+      currentCycleBets.forEach(b => {
+        if(b.direction === 'UP') {
+          upCount++;
+          upAmount += b.amount;
+        } else {
+          downCount++;
+          downAmount += b.amount;
+        }
+      });
+
+      document.getElementById('stat-up-val').innerText = `${upCount} (${upAmount} USDT)`;
+      document.getElementById('stat-down-val').innerText = `${downCount} (${downAmount} USDT)`;
+    }
+
+    function processCycleSettlement(finalValue, targetTension) {
+      const upBets = currentCycleBets.filter(b => b.direction === 'UP');
+      const downBets = currentCycleBets.filter(b => b.direction === 'DOWN');
+
+      const totalUpAmount = upBets.reduce((sum, b) => sum + b.amount, 0);
+      const totalDownAmount = downBets.reduce((sum, b) => sum + b.amount, 0);
+
+      if(totalUpAmount === 0 || totalDownAmount === 0) {
+        currentCycleBets.forEach(b => {
+          const usr = users.find(u => u.email === b.userEmail);
+          if(usr) usr.credits += b.amount;
+        });
+
+        if(currentCycleBets.length > 0) {
+          showNotification("Sin oponentes en el bando contrario. Fondos reembolsados.");
+        }
+      } 
+      else {
+        const upWon = finalValue > targetTension;
+        const winners = upWon ? upBets : downBets;
+        const totalWinnerAmount = winners.reduce((sum, b) => sum + b.amount, 0);
+        const totalLoserAmount = upWon ? totalDownAmount : totalUpAmount;
+
+        const netRewardPool = totalLoserAmount * 0.90;
+        const adminCommission = totalLoserAmount * 0.10;
+
+        totalEarnings += adminCommission;
+
+        winners.forEach(b => {
+          const usr = users.find(u => u.email === b.userEmail);
+          if(usr) {
+            const share = (b.amount / totalWinnerAmount) * netRewardPool;
+            usr.credits += (b.amount + share);
+          }
+        });
+
+        let myBet = currentCycleBets.find(b => currentUser && b.userEmail === currentUser.email);
+        if(myBet) {
+          const usrWon = (myBet.direction === 'UP' && upWon) || (myBet.direction === 'DOWN' && !upWon);
+          if(usrWon) {
+            const myShare = (myBet.amount / totalWinnerAmount) * netRewardPool;
+            showNotification(`¡GANASTE! +${myShare.toFixed(2)} USDT de ganancia`);
+          } else {
+            showNotification(`PERDISTE -${myBet.amount.toFixed(2)} USDT`);
+          }
+        }
+      }
+
+      currentCycleBets = [];
+      updateAdminStatsDisplay();
+      updateBalanceDisplay();
+      saveData();
+    }
+
+    function startCycleTimer() {
+      setInterval(() => {
+        if (isMaintenanceMode && !isAdmin && currentUser) {
+          currentUser = null;
+          document.getElementById('dashboard').style.display = 'none';
+          document.getElementById('auth-container').style.display = 'flex';
+          showNotification("Plataforma en Mantenimiento Programado. Estaremos abiertos más tarde.");
+          return;
+        }
+
+        cycleTimer--;
+        const statusElem = document.getElementById('phase-status');
+
+        if(cyclePhase === 'DECISION') {
+          statusElem.innerText = `15 Segundos Decisivos: ${cycleTimer}s`;
+          statusElem.style.color = 'var(--warning-yellow)';
+          
+          if(cycleTimer <= 0) {
+            cyclePhase = 'TENSION';
+            cycleTimer = 10;
+            
+            tensionValue = displayPoints[displayPoints.length - 1];
+            isTensionActive = true;
+            
+            document.getElementById('btn-up').disabled = true;
+            document.getElementById('btn-down').disabled = true;
+          }
+        } else if(cyclePhase === 'TENSION') {
+          statusElem.innerText = `10 Segundos de Tensión: ${cycleTimer}s`;
+          statusElem.style.color = 'var(--combat-red)';
+
+          if(cycleTimer <= 0) {
+            let finalValue = displayPoints[displayPoints.length - 1];
+
+            processCycleSettlement(finalValue, tensionValue);
+
+            cyclePhase = 'DECISION';
+            cycleTimer = 15;
+            isTensionActive = false;
+            tensionValue = null;
+            document.getElementById('btn-up').disabled = false;
+            document.getElementById('btn-down').disabled = false;
+          }
+        }
+      }, 1000);
+    }
+  </script>
+</body>
+</html>
